@@ -4,7 +4,7 @@ Trabajo final de **Sistemas Electrónicos Integrados** (Máster en Ingeniería d
 
 Autores: José María Funes Jiménez · Jesús Mateo Ríos
 
-> Repositorio: _(añadir URL aquí y en la primera diapositiva de la presentación)_
+> Repositorio: https://github.com/Chechiviiiriii/voicefpga
 
 ---
 
