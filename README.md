@@ -4,7 +4,7 @@ Trabajo final de **Sistemas Electrónicos Integrados** (Máster en Ingeniería d
 
 Autores: José María Funes Jiménez · Jesús Mateo Ríos
 
-> Repositorio: https://github.com/Chechiviiiriii/voicefpga
+> Repositorio: https://github.com/Chechiviiiriii/Seminario-HLS4ML-Voice-reconocimiento-de-ordenes-de-voz-en-una-PYNQ-Z2
 
 ---
 
