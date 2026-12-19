@@ -1,0 +1,25 @@
+# Salidas de las herramientas
+*.jou
+*.log
+*.str
+.Xil/
+*.cache/
+*.runs/
+*.gen/
+*.sim/
+*.ip_user_files/
+*.hw/
+*.xpr
+hls4ml_prj/
+vitis_ws/
+
+# Datos y modelos pesados
+data/speech_commands/
+*.npy
+*.wav
+!data/propios/*.wav
+
+# Python
+__pycache__/
+.venv/
+.ipynb_checkpoints/

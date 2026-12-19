@@ -1,0 +1,10 @@
+numpy
+scipy
+scikit-learn
+matplotlib
+librosa
+tensorflow
+qkeras
+hls4ml
+pyserial
+pyautogui
