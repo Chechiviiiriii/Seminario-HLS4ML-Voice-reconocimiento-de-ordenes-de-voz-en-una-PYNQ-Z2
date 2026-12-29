@@ -93,10 +93,14 @@ Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean
 
 ## 6. Reparto
 
-| Persona | Responsabilidad principal |
-|---|---|
-| José María | _(por acordar)_ p. ej. `training/` y `hls/` |
-| Jesús | _(por acordar)_ p. ej. `vivado/`, `board/` y `pc_actions/` |
+| | Jesús: modelo y conversión (sin placa) | José María: hardware y placa |
+|---|---|---|
+| **1. Base** | Dataset y espectrograma (`training/features.py`): ~6 h | Diseño en Vivado con Zynq y DMA, probado con un IP sencillo: ~8 h |
+| **2. Núcleo** | Entrenar y evaluar la CNN cuantizada: ~7 h | Integrar el IP de la red y generar el bitstream: ~6 h |
+| **3. Conversión y audio** | Conversión con hls4ml y síntesis: ~6 h | Bloque de audio, captura y paso de 48 a 16 kHz: ~8 h |
+| **4. Análisis y medidas** | Barrido de cuantización y ReuseFactor: ~5 h | Inferencia por DMA y latencia de FPGA frente a ARM: ~5 h |
+| **5. Extra** | Código del espectrograma para la placa y acciones del PC: ~4 h | Envío de la orden al PC: ~1 h |
+| **Total orientativo** | **~28 h** | **~28 h** |
 
 ## 7. Calendario
 
