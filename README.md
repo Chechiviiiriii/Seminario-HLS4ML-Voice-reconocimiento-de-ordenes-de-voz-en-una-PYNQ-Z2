@@ -53,7 +53,7 @@ El tutorial de hls4ml clasifica datos tabulares de física de partículas con un
 └── pc_actions/            # Script del PC que recibe la orden y ejecuta la acción
 ```
 
-Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean fuera del repositorio (carpeta hermana `hls4ml-build/`) y los scripts de este repositorio los regeneran. Ver [`.gitignore`](.gitignore).
+Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean fuera del repositorio (en Windows, `C:\hls4ml-build`, porque Vivado falla con rutas largas) y este repositorio explica cómo volver a crearlos. Ver [`.gitignore`](.gitignore).
 
 ## 5. Pasos a realizar
 
@@ -71,7 +71,7 @@ Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean
 - [ ] Barrido de cuantización y `ReuseFactor` (`hls/sweep.py`) y tabla de resultados en `docs/resultados.md`.
 
 ### Fase 2 · Integración en la placa
-- [ ] Block design en Vivado: Zynq PS + IP hls4ml + DMA (`vivado/build.tcl`), como en las prácticas 3, 4 y 7.
+- [ ] Block design en Vivado: Zynq PS + IP hls4ml + DMA (pasos en `vivado/README.md`), como en las prácticas 3, 4 y 7.
 - [ ] Generar el bitstream y el `.hwh`, y cargarlo desde la placa.
 - [ ] Probar la inferencia con audios grabados (`board/inference.py`).
 
