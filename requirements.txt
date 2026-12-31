@@ -1,10 +1,9 @@
-numpy
+numpy==1.26.4
 scipy
 scikit-learn
 matplotlib
-librosa
-tensorflow
-qkeras
-hls4ml
+tensorflow==2.15.1
+qkeras==0.9.0
+hls4ml==1.4.0
 pyserial
 pyautogui

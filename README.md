@@ -10,16 +10,29 @@ Autores: José María Funes Jiménez · Jesús Mateo Ríos
 
 ## 1. Descripción
 
-Reconocedor de órdenes de voz que corre en la FPGA de una **PYNQ-Z2** (Zynq-7020). Una CNN pequeña, entrenada en el PC y convertida a hardware con **hls4ml**, clasifica fragmentos de audio de ~1 s. La orden detectada se envía al PC, que ejecuta una acción de una lista cerrada (abrir una terminal, abrir Gmail, escribir un texto predefinido...).
+Reconocedor de órdenes de voz que corre en la FPGA de una **PYNQ-Z2** (Zynq-7020). Una CNN pequeña, entrenada en el PC y convertida a hardware con **hls4ml**, clasifica fragmentos de audio de 1 s. La orden detectada se envía al PC, que ejecuta la acción correspondiente. La aplicación de ejemplo es un **mando por voz para presentaciones**:
 
-El tutorial de hls4ml clasifica datos tabulares de física de partículas con un MLP. Este proyecto usa la misma herramienta con **audio real**, una **CNN sobre MFCC** y un **sistema completo PS + PL** (audio → ARM → FPGA → PC).
+| Nº | Clase | Acción en el PC |
+|---|---|---|
+| 0 | `go` | Empezar la presentación |
+| 1 | `stop` | Salir de la presentación |
+| 2 | `up` | Subir el volumen |
+| 3 | `down` | Bajar el volumen |
+| 4 | `left` | Diapositiva anterior |
+| 5 | `right` | Diapositiva siguiente |
+| 6 | `silencio` | Ninguna |
+| 7 | `desconocido` | Mensaje en pantalla pidiendo repetir |
+
+El número es la posición en la salida de la red. El orden se define solo en [`training/clases.py`](training/clases.py).
+
+El tutorial de hls4ml clasifica datos tabulares de física de partículas con un MLP. Este proyecto usa la misma herramienta con **audio real**, una **CNN sobre espectrogramas log-Mel** y un **sistema completo PS + PL** (audio → ARM → FPGA → PC).
 
 ## 2. Objetivos
 
-1. Entrenar una CNN cuantizada (QKeras) que reconozca 4-6 órdenes más las clases `silencio` y `desconocido`.
+1. Entrenar una CNN cuantizada (QKeras) que reconozca 6 órdenes más las clases `silencio` y `desconocido`.
 2. Convertirla a un IP de hardware con hls4ml (backend de **Vitis**) y analizar el compromiso entre precisión, latencia y recursos al variar la cuantización y el `ReuseFactor`.
 3. Integrar el IP en Vivado con el procesador Zynq y un DMA, y generar el bitstream para la PYNQ-Z2.
-4. Capturar audio por la entrada de audio (jack de 3,5 mm) de la placa, calcular los MFCC en el ARM e inferir en la FPGA.
+4. Capturar audio por la entrada de audio (jack de 3,5 mm) de la placa, calcular el espectrograma en el ARM e inferir en la FPGA.
 5. Enviar la orden detectada al PC (UART o red) y ejecutar acciones de una lista cerrada.
 6. Documentar todo de forma reproducible (este repositorio) y presentarlo.
 
@@ -28,7 +41,7 @@ El tutorial de hls4ml clasifica datos tabulares de física de partículas con un
 ```
  PC (entrenar y convertir)                  PYNQ-Z2                                 PC (acciones)
 ┌──────────────────────────┐   bitstream  ┌────────────────────────────────┐  UART  ┌──────────────────┐
-│ Speech Commands + audios │ ───────────► │ Jack audio → ARM (MFCC)        │ ─────► │ listener.py      │
+│ Speech Commands + audios │ ───────────► │ Jack audio → ARM (log-Mel)     │ ─────► │ listener.py      │
 │ propios → QKeras → hls4ml│   + .hwh     │      │ DMA                      │ o red  │ actions.py       │
 │ (backend Vitis) → IP     │              │      ▼                          │        │ (lista cerrada)  │
 └──────────────────────────┘              │ IP hls4ml (CNN) en la FPGA (PL) │        └──────────────────┘
@@ -44,12 +57,12 @@ El tutorial de hls4ml clasifica datos tabulares de física de partículas con un
 ├── .gitignore
 ├── docs/                  # Diagrama, resultados y presentación
 ├── data/                  # Datos (el dataset completo no se sube) y grabaciones propias
-├── training/              # PC: MFCC, entrenamiento con QKeras y evaluación
+├── training/              # PC: espectrogramas, datos, entrenamiento con QKeras y evaluación
 │   └── models/            # Modelo entrenado
 ├── hls/                   # Conversión con hls4ml y barrido de cuantización/ReuseFactor
 │   └── reports/           # Informes de síntesis (latencia y recursos)
 ├── vivado/                # Block design (Zynq + IP + DMA), constraints y bitstream final
-├── board/                 # Código que corre en la PYNQ-Z2 (captura, MFCC, inferencia, envío)
+├── board/                 # Código que corre en la PYNQ-Z2 (captura, espectrograma, inferencia, envío)
 └── pc_actions/            # Script del PC que recibe la orden y ejecuta la acción
 ```
 
@@ -58,14 +71,16 @@ Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean
 ## 5. Pasos a realizar
 
 ### Fase 0 · Preparación (esta semana)
-- [ ] Confirmar con Francisco la propuesta, el uso de la PYNQ-Z2 y si podemos llevárnosla en Navidad.
+- [x] Confirmar con Francisco la propuesta, el uso de la PYNQ-Z2 y si podemos llevárnosla en Navidad.
 - [ ] Comprobar en nuestros PCs las versiones de Vivado/Vitis y de Python/TensorFlow/hls4ml.
-- [ ] Decidir las órdenes (4-6) y el idioma.
-- [ ] Crear el repositorio y acordar el reparto de tareas.
+- [x] Decidir las órdenes y el idioma: `go`, `stop`, `up`, `down`, `left`, `right`, en inglés.
+- [x] Crear el repositorio y acordar el reparto de tareas.
 
 ### Fase 1 · Modelo y conversión (PC)
-- [ ] Descargar Google Speech Commands y grabar audios propios (`data/`).
-- [ ] Implementar el cálculo de MFCC (`training/features.py`).
+- [x] Descargar Google Speech Commands (`data/`).
+- [x] Convertir el audio en un espectrograma log-Mel de 64 × 32 (`training/features.py`).
+- [x] Preparar los datos de entrenamiento, validación y test (`training/prepare_data.py`).
+- [ ] Grabar audios propios y añadirlos a los datos.
 - [ ] Entrenar una CNN cuantizada con QKeras (`training/train.py`) y evaluarla (`training/evaluate.py`).
 - [ ] Convertir con hls4ml, simular (C-sim) y sintetizar (`hls/convert.py`).
 - [ ] Barrido de cuantización y `ReuseFactor` (`hls/sweep.py`) y tabla de resultados en `docs/resultados.md`.
@@ -77,7 +92,7 @@ Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean
 
 ### Fase 3 · Audio en vivo
 - [ ] Capturar audio por la entrada jack (`board/audio_capture.py`).
-- [ ] MFCC en el ARM (`board/mfcc_board.py`) con los mismos parámetros que en el entrenamiento.
+- [ ] Espectrograma en el ARM con el mismo `training/features.py` del entrenamiento.
 - [ ] Probar la ganancia de la entrada de línea y ajustar el umbral de detección.
 
 ### Fase 4 · Acciones en el PC
@@ -116,8 +131,8 @@ Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean
 ## 8. Requisitos
 
 - PYNQ-Z2 con imagen PYNQ, microSD (≥ 16 GB), cable micro-USB y cable Ethernet.
-- Cable de audio jack 3,5 mm para la entrada de la placa (el audio entra por línea, no por micrófono).
-- PC con Vivado/Vitis 2024, Python 3.10+, TensorFlow, QKeras y hls4ml (ver `requirements.txt`). hls4ml se prueba en Linux: usar WSL2 o una máquina virtual si hace falta.
+- Cable de audio jack 3,5 mm para la entrada de la placa (entrada de línea), o auriculares con micro en la toma HP/MIC. Por probar.
+- PC con Vivado/Vitis 2024.2 y Python 3.11 con las versiones de `requirements.txt`. hls4ml se prueba en Linux: usar WSL2 o una máquina virtual si hace falta.
 
 ## 9. Riesgos y mitigación
 
@@ -130,10 +145,42 @@ Los proyectos generados por Vivado, Vitis y hls4ml **no se versionan**. Se crean
 
 ## 10. Tutorial de instalación y uso
 
-_(Completar al terminar cada fase: entorno de Python, cómo entrenar, cómo convertir, cómo generar el bitstream, cómo cargarlo en la placa y cómo lanzar el script del PC.)_
+### 1. Entorno de Python
+
+Con Anaconda, desde la carpeta del repositorio:
+
+```
+conda create -n voz python=3.11
+conda activate voz
+pip install -r requirements.txt
+```
+
+Las versiones están fijadas a propósito: con las más recientes, hls4ml no puede convertir los modelos de QKeras.
+
+### 2. Datos
+
+Descargar el dataset (2,3 GB) y descomprimirlo en `data/speech_commands/`. En Git Bash o Linux:
+
+```bash
+curl -L -o speech_commands.tar.gz https://storage.googleapis.com/download.tensorflow.org/data/speech_commands_v0.02.tar.gz
+mkdir -p data/speech_commands
+tar -xzf speech_commands.tar.gz -C data/speech_commands
+```
+
+Y convertir los audios en imágenes, que se guardan en `data/preparados/`:
+
+```
+python training/prepare_data.py
+```
+
+El contenido de cada grupo se explica en [`data/README.md`](data/README.md).
+
+### Siguientes pasos
+
+_(Completar al terminar cada fase: cómo entrenar, cómo convertir, cómo generar el bitstream, cómo cargarlo en la placa y cómo lanzar el script del PC.)_
 
 ## 11. Referencias
 
 - hls4ml: https://fastmachinelearning.org/hls4ml/
 - Tutorial de hls4ml (parte 7, despliegue en PYNQ-Z2): https://fastmachinelearning.org/hls4ml-tutorial/part7a_bitstream.html
-- Google Speech Commands (dataset de órdenes de voz)
+- Google Speech Commands: P. Warden, *Speech Commands: A Dataset for Limited-Vocabulary Speech Recognition*, 2018. https://arxiv.org/abs/1804.03209
